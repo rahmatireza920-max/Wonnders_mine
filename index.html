@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Wonnders Mine</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg1:#f1ebff;--bg2:#dccfff;--ink:#2b1b5a;--soft:#6f6595;--violet:#6b4eff;--gold:#ffb020;--mint:#22a67e;--card:rgba(255,255,255,.72)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{font-family:'Sora',system-ui,sans-serif;color:var(--ink);background:linear-gradient(180deg,var(--bg1),var(--bg2)) fixed;padding-top:env(safe-area-inset-top,0)}
+#app{max-width:480px;margin:0 auto;padding:16px 16px 96px}
+h2{font-size:18px;margin:6px 0 12px}
+.top{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--soft)}
+.top b{color:var(--ink)}
+.bal{text-align:center;margin:18px 0 8px}
+.bal .n{font-size:44px;font-weight:800;letter-spacing:-1px}
+.bal .l{font-size:13px;color:var(--soft)}
+.vault{position:relative;width:200px;height:200px;margin:14px auto;border-radius:50%;background:#fff;box-shadow:0 10px 40px rgba(107,78,255,.25);overflow:hidden;border:6px solid #fff}
+.fill{position:absolute;left:0;right:0;bottom:0;height:0;background:linear-gradient(180deg,#ffd36b,var(--gold));transition:height .8s ease}
+.vault .in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.vault .v{font-size:34px;font-weight:800}
+.vault .s{font-size:12px;color:var(--ink);opacity:.7}
+button{font-family:inherit;border:0;cursor:pointer}
+.btn{display:block;width:100%;padding:15px;border-radius:16px;background:var(--violet);color:#fff;font-size:16px;font-weight:600;box-shadow:0 6px 18px rgba(107,78,255,.35)}
+.btn:active{transform:scale(.98)}
+.btn:disabled{background:#b9afe0;box-shadow:none}
+.card{background:var(--card);backdrop-filter:blur(8px);border-radius:18px;padding:14px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.card .t{font-weight:600;font-size:14px}
+.card .d{font-size:12px;color:var(--soft);margin-top:2px}
+.pill{padding:8px 14px;border-radius:12px;background:var(--violet);color:#fff;font-size:13px;font-weight:600;white-space:nowrap}
+.pill.done{background:var(--mint)}
+.pill:disabled{opacity:.6}
+.tabs{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0));background:rgba(255,255,255,.85);backdrop-filter:blur(12px)}
+.tabs div{display:flex;width:100%;max-width:480px}
+.tabs button{flex:1;background:none;font-size:12px;color:var(--soft);padding:8px 0;font-weight:600}
+.tabs button.on{color:var(--violet)}
+.tabs button span{display:block;font-size:20px}
+.wheel{width:180px;height:180px;margin:10px auto 20px;border-radius:50%;background:conic-gradient(#6b4eff 0 60deg,#ffb020 60deg 120deg,#22a67e 120deg 180deg,#6b4eff 180deg 240deg,#ffb020 240deg 300deg,#22a67e 300deg 360deg);border:8px solid #fff;box-shadow:0 10px 40px rgba(107,78,255,.25);transition:transform 3s cubic-bezier(.1,.7,.1,1);position:relative}
+.wheel:after{content:"";position:absolute;inset:70px;border-radius:50%;background:#fff}
+.pin{position:absolute;left:50%;top:-6px;width:0;height:0;transform:translateX(-50%);border:10px solid transparent;border-top:18px solid var(--ink);z-index:2}
+.center{text-align:center}
+.rank{width:26px;font-weight:800;color:var(--violet)}
+.me{outline:2px solid var(--violet)}
+.toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top,0));transform:translate(-50%,-90px);background:var(--ink);color:#fff;padding:12px 18px;border-radius:14px;font-size:14px;transition:transform .3s;z-index:9;max-width:90%}
+.toast.show{transform:translate(-50%,0)}
+.hide{display:none}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="tabs"><div id="tabs"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+// Set this after BotFather /newapp: the short name you chose for the Mini App
+const APP_SHORT_NAME = 'app';
+const BOT = 'Wonnders_mine_bot';
+
+const tg = window.Telegram && Telegram.WebApp;
+if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor('#f1ebff'); tg.setBackgroundColor('#f1ebff'); } catch (e) {} }
+const $ = (s) => document.querySelector(s);
+const fmt = (n) => Number(n).toLocaleString('en-US');
+let S = null, tab = 'home', busy = false, rot = 0, tick = null, t0 = 0;
+
+async function api(action, extra = {}) {
+  if (busy) return null;
+  busy = true;
+  try {
+    const r = await fetch('/api', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action, initData: tg ? tg.initData : '', ...extra }),
+    });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || 'Error');
+    S = j.state; t0 = Date.now();
+    return j;
+  } catch (e) { toast(e.message); return null; }
+  finally { busy = false; }
+}
+function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2400); }
+function haptic(k) { try { tg.HapticFeedback.notificationOccurred(k); } catch (e) {} }
+
+const TABS = [['home', '⛏️', 'Mine'], ['spin', '🎡', 'Spin'], ['tasks', '✅', 'Tasks'], ['friends', '👥', 'Friends'], ['top', '🏆', 'Top']];
+function drawTabs() {
+  $('#tabs').innerHTML = TABS.map(([k, i, l]) => `<button class="${k === tab ? 'on' : ''}" onclick="go('${k}')"><span>${i}</span>${l}</button>`).join('');
+}
+function go(k) { tab = k; drawTabs(); render(); }
+
+function liveVault() {
+  const gain = Math.floor(((Date.now() - t0) / 3600000) * S.rate);
+  return Math.min(S.cap, S.vault + gain);
+}
+function render() {
+  if (!S) { $('#app').innerHTML = '<p class="center">Loading…</p>'; return; }
+  const head = `<div class="top"><span>Hi, <b>${esc(S.me.name)}</b></span><span>Rank <b>#${S.rank}</b></span></div>`;
+  const bal = `<div class="bal"><div class="n">${fmt(S.balance)}</div><div class="l">coins</div></div>`;
+  let h = head + bal;
+  if (tab === 'home') {
+    h += `<div class="vault"><div class="fill" id="fill"></div><div class="in"><div class="v" id="vv"></div><div class="s">in vault · ${S.rate}/hour</div></div></div>
+    <button class="btn" id="claim" onclick="claim()">Claim coins</button>
+    <div class="card" style="margin-top:14px"><div><div class="t">Daily check-in</div><div class="d">Streak: ${S.streak} day${S.streak === 1 ? '' : 's'} · bigger reward each day</div></div>
+    <button class="pill ${S.canCheckin ? '' : 'done'}" ${S.canCheckin ? '' : 'disabled'} onclick="checkin()">${S.canCheckin ? 'Check in' : 'Done'}</button></div>`;
+  } else if (tab === 'spin') {
+    h += `<div class="center"><div class="pin"></div><div class="wheel" id="wheel" style="transform:rotate(${rot}deg)"></div>
+    <p class="d" style="color:var(--soft)">Spins left: <b style="color:var(--ink)">${S.spins}</b></p>
+    <button class="btn" ${S.spins < 1 ? 'disabled' : ''} onclick="spin()">Spin the wheel</button>
+    <p class="d" style="color:var(--soft);font-size:12px">Earn spins from daily check-ins and by inviting friends.</p></div>`;
+  } else if (tab === 'tasks') {
+    h += `<h2>Tasks</h2>` + S.tasks.map((t) => `<div class="card"><div><div class="t">${esc(t.title)}</div><div class="d">+${fmt(t.reward)} coins</div></div>
+    <button class="pill ${t.done ? 'done' : ''}" ${t.done ? 'disabled' : ''} onclick="task('${t.id}','${t.url}')">${t.done ? 'Done' : 'Go'}</button></div>`).join('');
+  } else if (tab === 'friends') {
+    h += `<h2>Invite friends</h2><div class="card"><div><div class="t">${S.friends} friend${S.friends === 1 ? '' : 's'} joined</div><div class="d">You both get +${fmt(S.refBonus)} coins, and you get 2 spins</div></div></div>
+    <button class="btn" onclick="invite()">Invite a friend</button>
+    <button class="btn" style="margin-top:10px;background:#fff;color:var(--violet);box-shadow:none" onclick="copyLink()">Copy my link</button>`;
+  } else if (tab === 'top') {
+    h += `<h2>Top players</h2>` + S.top.map((p, i) => `<div class="card ${p.me ? 'me' : ''}"><div style="display:flex;align-items:center"><span class="rank">${i + 1}</span><span class="t">${esc(p.name)}</span></div><b>${fmt(p.balance)}</b></div>`).join('');
+  }
+  $('#app').innerHTML = h;
+  paint();
+}
+function paint() {
+  if (tab !== 'home' || !S) return;
+  const v = liveVault();
+  $('#vv').textContent = fmt(v);
+  $('#fill').style.height = (v / S.cap) * 100 + '%';
+  $('#claim').disabled = v < 1;
+}
+function esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+async function claim() { const r = await api('claim'); if (r) { haptic('success'); toast(`+${fmt(r.gained)} coins`); render(); } }
+async function checkin() { const r = await api('checkin'); if (r) { haptic('success'); toast(`+${fmt(r.reward)} coins · day ${r.streak} · +1 spin`); render(); } }
+async function spin() {
+  const r = await api('spin'); if (!r) return;
+  rot += 1440 + Math.floor(Math.random() * 360);
+  render(); // redraw, then animate from previous angle
+  const w = $('#wheel'); w.style.transition = 'none'; w.style.transform = `rotate(${rot - 1440}deg)`;
+  requestAnimationFrame(() => requestAnimationFrame(() => { w.style.transition = ''; w.style.transform = `rotate(${rot}deg)`; }));
+  setTimeout(() => { haptic('success'); toast(`You won ${fmt(r.prize)} coins!`); }, 3000);
+}
+async function task(id, url) {
+  if (tg && tg.openLink) tg.openLink(url); else window.open(url, '_blank');
+  setTimeout(async () => { const r = await api('task', { id }); if (r) { haptic('success'); toast(`+${fmt(r.reward)} coins`); render(); } }, 6000);
+  toast('Checking task…');
+}
+const link = () => `https://t.me/${BOT}/${APP_SHORT_NAME}?startapp=ref_${S.me.id}`;
+function invite() {
+  const u = 'https://t.me/share/url?url=' + encodeURIComponent(link()) + '&text=' + encodeURIComponent('Join me in Wonnders Mine and start mining coins!');
+  if (tg && tg.openTelegramLink) tg.openTelegramLink(u); else window.open(u, '_blank');
+}
+function copyLink() { navigator.clipboard.writeText(link()).then(() => toast('Link copied')); }
+
+(async () => { drawTabs(); render(); await api('state'); render(); tick = setInterval(paint, 2000); })();
+</script>
+</body>
+  </html>
