@@ -76,8 +76,10 @@ async function getUser(tgUser, start) {
   }
   const { data, error } = await sb.from('users').insert(row).select().single();
   if (error) {
-    const { data: again } = await sb.from('users').select('*').eq('tg_id', tgUser.id).single();
+    const { data: again } = await sb.from('users').select('*').eq('tg_id', tgUser.id).maybeSingle();
+    if (!again) throw new Error('DB: ' + error.message);
     return again;
+
   }
   return data;
 }
