@@ -14,7 +14,7 @@ const SPIN_PRIZES = [      // [coins, weight]
   [50, 40], [100, 30], [250, 15], [500, 10], [1000, 4], [5000, 1],
 ];
 const TASKS = [            // replace the links with your own
-  { id: 'join_channel', title: 'Join our channel', reward: 1000, url: 'https://t.me/telegram' },
+  { id: 'join_channel', title: 'Join our channel', reward: 5000, url: 'https://t.me/Wonnders_Mine' },
   { id: 'follow_x', title: 'Follow us on X', reward: 500, url: 'https://x.com' },
   { id: 'sponsor_1', title: 'Sponsored: visit partner', reward: 750, url: 'https://example.com' },
 ];
