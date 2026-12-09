@@ -81,6 +81,9 @@ async function api(action, extra = {}) {
   } catch (e) { toast(e.message); return null; }
   finally { busy = false; }
 }
+  function chLeft() { return S && S.channelWait ? S.channelWait - (Date.now() - t0) : 0; }
+function leftStr(ms) { const s = Math.max(0, Math.floor(ms / 1000)); return [Math.floor(s / 3600), Math.floor(s % 3600 / 60), s % 60].map((x) => String(x).padStart(2, '0')).join(':'); }
+setInterval(() => { const e = document.querySelector('.chw'); if (!e) return; const w = chLeft(); if (w <= 0) { const b = e.closest('.card').querySelector('.pill'); b.disabled = false; b.classList.remove('done'); e.parentNode.textContent = 'Ready to check'; return; } e.textContent = leftStr(w); }, 1000);
 function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2400); }
 function haptic(k) { try { tg.HapticFeedback.notificationOccurred(k); } catch (e) {} }
 
@@ -110,8 +113,16 @@ function render() {
     <button class="btn" ${S.spins < 1 ? 'disabled' : ''} onclick="spin()">Spin the wheel</button>
     <p class="d" style="color:var(--soft);font-size:12px">Earn spins from daily check-ins and by inviting friends.</p></div>`;
   } else if (tab === 'tasks') {
-    h += `<h2>Tasks</h2>` + S.tasks.map((t) => `<div class="card"><div><div class="t">${esc(t.title)}</div><div class="d">+${fmt(t.reward)} coins</div></div>
-    <button class="pill ${t.done ? 'done' : ''}" ${t.done ? 'disabled' : ''} onclick="task('${t.id}','${t.url}')">${t.done ? 'Done' : 'Go'}</button></div>`).join('');
+    */h += `<h2>Tasks</h2>` + S.tasks.map((t) => `<div class="card"><div><div class="t">${esc(t.title)}</div><div class="d">+${fmt(t.reward)} coins</div></div>
+    <button class="pill ${t.done ? 'done' : ''}" ${t.done ? 'disabled' : ''} onclick="task('${t.id}','${t.url}')">${t.done ? 'Done' : 'Go'}</button></div>`).join('');/*
+    h += `<h2>Tasks</h2>` + S.tasks.map((t) => {
+  const ch = t.id === 'join_channel';
+  const w = ch ? chLeft() : 0;
+  const lock = ch ? w > 0 : t.done;
+  const sub = w > 0 ? `Next in <span class="chw">${leftStr(w)}</span>` : `+${fmt(t.reward)} coins${ch ? ' every 24h' : ''}`;
+  const label = ch ? 'Check' : (t.done ? 'Done' : 'Go');
+  return `<div class="card"><div><div class="t">${esc(t.title)}</div><div class="d">${sub}</div></div><button class="pill ${lock ? 'done' : ''}" ${lock ? 'disabled' : ''} onclick="task('${t.id}','${t.url}')">${label}</button></div>`;
+}).join('');
   } else if (tab === 'friends') {
     h += `<h2>Invite friends</h2><div class="card"><div><div class="t">${S.friends} friend${S.friends === 1 ? '' : 's'} joined</div><div class="d">You both get +${fmt(S.refBonus)} coins, and you get 2 spins</div></div></div>
     <button class="btn" onclick="invite()">Invite a friend</button>
