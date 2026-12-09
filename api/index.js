@@ -161,6 +161,18 @@ module.exports = async (req, res) => {
       case 'task': {
         const t = TASKS.find((x) => x.id === body.id);
         if (!t) throw new Error('Unknown task');
+        if (t.id === 'join_channel') {
+  const r = await fetch('https://api.telegram.org/bot' + process.env.BOT_TOKEN + '/getChatMember?chat_id=@Wonnders_Mine&user_id=' + u.tg_id);
+  const j = await r.json();
+  const st = j.ok && j.result && j.result.status;
+  if (!['member', 'administrator', 'creator'].includes(st)) throw new Error('Join the channel first');
+  const { data: c } = await sb.from('channel_claims').select('claimed_at').eq('tg_id', u.tg_id).maybeSingle();
+  if (c && Date.now() - new Date(c.claimed_at).getTime() < 86400000) throw new Error('Come back later');
+  await sb.from('channel_claims').upsert({ tg_id: u.tg_id, claimed_at: new Date().toISOString() });
+  u = await update(u, { balance: Number(u.balance) + t.reward });
+  result = { reward: t.reward };
+  break;
+    }
         const { error } = await sb.from('completed_tasks').insert({ tg_id: u.tg_id, task_id: t.id });
         if (error) throw new Error('Task already completed');
         u = await update(u, { balance: Number(u.balance) + t.reward });
