@@ -113,8 +113,8 @@ function render() {
     <button class="btn" ${S.spins < 1 ? 'disabled' : ''} onclick="spin()">Spin the wheel</button>
     <p class="d" style="color:var(--soft);font-size:12px">Earn spins from daily check-ins and by inviting friends.</p></div>`;
   } else if (tab === 'tasks') {
-    */h += `<h2>Tasks</h2>` + S.tasks.map((t) => `<div class="card"><div><div class="t">${esc(t.title)}</div><div class="d">+${fmt(t.reward)} coins</div></div>
-    <button class="pill ${t.done ? 'done' : ''}" ${t.done ? 'disabled' : ''} onclick="task('${t.id}','${t.url}')">${t.done ? 'Done' : 'Go'}</button></div>`).join('');/*
+    /*h += `<h2>Tasks</h2>` + S.tasks.map((t) => `<div class="card"><div><div class="t">${esc(t.title)}</div><div class="d">+${fmt(t.reward)} coins</div></div>
+    <button class="pill ${t.done ? 'done' : ''}" ${t.done ? 'disabled' : ''} onclick="task('${t.id}','${t.url}')">${t.done ? 'Done' : 'Go'}</button></div>`).join('');*/
     h += `<h2>Tasks</h2>` + S.tasks.map((t) => {
   const ch = t.id === 'join_channel';
   const w = ch ? chLeft() : 0;
