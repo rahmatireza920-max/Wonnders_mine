@@ -85,6 +85,7 @@ async function getUser(tgUser, start) {
 }
 
 async function snapshot(u) {
+  const { data: chClaim } = await sb.from('channel_claims').select('claimed_at').eq('tg_id', u.tg_id).maybeSingle();
   const { data: done } = await sb.from('completed_tasks').select('task_id').eq('tg_id', u.tg_id);
   const { data: top } = await sb
     .from('users').select('tg_id,username,first_name,balance')
@@ -104,6 +105,7 @@ async function snapshot(u) {
     refBonus: REF_BONUS,
     rank: (count || 0) + 1,
     tasks: TASKS.map((t) => ({ ...t, done: doneSet.has(t.id) })),
+    channelWait: chClaim ? Math.max(0, new Date(chClaim.claimed_at).getTime() + 86400000 - Date.now()) : 0,
     top: (top || []).map((t) => ({
       name: t.first_name || t.username || 'Player',
       balance: Number(t.balance),
